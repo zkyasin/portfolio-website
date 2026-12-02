@@ -208,16 +208,19 @@ a { color: inherit; }
 
 /* ── selected work: curved project ribbon ── */
 .ribbon {
-  background: #070908;
+  background: transparent;
   color: var(--accent);
   position: relative;
 }
 .ribbon-stage {
   position: relative;
-  height: min(78vh, 760px);
-  min-height: 540px;
+  height: min(62vh, 620px);
+  min-height: 460px;
   overflow: hidden;
   cursor: grab;
+  background: #050605;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 11%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 11%, #000 84%, transparent 100%);
 }
 .ribbon-stage.is-drag { cursor: grabbing; }
 .ribbon-gl {
@@ -258,7 +261,7 @@ html.ribbon-pending .ribbon-fallback { visibility: hidden; }
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   border-radius: 28px;
   overflow: hidden;
   text-decoration: none;
@@ -306,6 +309,7 @@ html.ribbon-pending .ribbon-fallback { visibility: hidden; }
 
 /* ── home: plates ── */
 .plate { border-top: 1px solid var(--ink); padding-block: var(--s6) var(--s12); row-gap: var(--s6); scroll-margin-top: var(--s3); }
+.ribbon + .plate { border-top-color: transparent; }
 .plate-meta { grid-column: 1 / 4; display: flex; flex-direction: column; gap: var(--s3); align-self: start; }
 .meta { display: grid; gap: var(--s2); }
 .meta dt { font-family: var(--mono); font-size: var(--fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--graphite); }
@@ -396,7 +400,12 @@ html.ribbon-pending .ribbon-fallback { visibility: hidden; }
 
 @media (max-width: 760px) {
   :root { --fs-body: 17px; --fs-lede: 19px; --gutter: 16px; }
-  .ribbon-stage { height: auto; min-height: 0; }
+  .ribbon-stage {
+    height: auto;
+    min-height: 0;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 95%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  }
   .ribbon-fallback { height: auto; padding-block: 28px 36px; }
   .ribbon-fallback > li { flex-basis: 78%; }
   .grid > * { grid-column: 1 / -1 !important; }
