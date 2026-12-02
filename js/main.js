@@ -1,6 +1,6 @@
 /* ============================================================
    Ya-Sin Zenk, portfolio | main.js
-   1. the ascii system (after alinakuznetsova.net): an image is split into ten
+   1. the ascii system: an image is split into ten
       brightness bands, each band set as a layer of text, layers shifted at
       different rates by the cursor to give depth.
    2. the palette toggle: A (gold on paper, default) <-> D (brass on forest green),
