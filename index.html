@@ -62,6 +62,50 @@
       </ol>
     </nav>
 
+    <script>
+      (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var narrow = window.matchMedia('(max-width: 760px)').matches;
+        if (!reduce && !narrow) document.documentElement.classList.add('ribbon-pending');
+      })();
+    </script>
+    <section class="ribbon" id="work-ribbon" aria-label="Project previews">
+      <div class="ribbon-stage">
+        <canvas class="ribbon-gl" aria-hidden="true"></canvas>
+        <div class="ribbon-hits"></div>
+        <ul class="ribbon-fallback">
+          <li>
+            <a class="ribbon-card" href="https://zkyasin.github.io/eu-solar-wind-audit/" target="_blank" rel="noopener">
+              <img src="images/ribbon/eu-solar.webp" alt="" width="1600" height="1000" loading="lazy">
+              <span class="ribbon-name">European Solar and Wind Audit</span>
+              <span class="ribbon-arrow" aria-hidden="true"></span>
+            </a>
+          </li>
+          <li>
+            <a class="ribbon-card" href="https://zkyasin.github.io/france-load-forecast/" target="_blank" rel="noopener">
+              <img src="images/ribbon/france-load.webp" alt="" width="1600" height="1000" loading="lazy">
+              <span class="ribbon-name">France Load Forecast</span>
+              <span class="ribbon-arrow" aria-hidden="true"></span>
+            </a>
+          </li>
+          <li>
+            <a class="ribbon-card" href="https://huggingface.co/spaces/Ya-SinZ/predfoot" target="_blank" rel="noopener">
+              <img src="images/ribbon/predfoot.webp" alt="" width="1600" height="1000" loading="lazy">
+              <span class="ribbon-name">predfoot</span>
+              <span class="ribbon-arrow" aria-hidden="true"></span>
+            </a>
+          </li>
+          <li>
+            <a class="ribbon-card" href="https://zkyasin.github.io/psg/" target="_blank" rel="noopener">
+              <img src="images/ribbon/psg.webp" alt="" width="1600" height="1000" loading="lazy">
+              <span class="ribbon-name">Studio J+1</span>
+              <span class="ribbon-arrow" aria-hidden="true"></span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <!-- plate i: eu-solar-wind-audit -->
     <article class="wrap grid plate plate--lead" id="eu-solar-wind-audit">
       <div class="plate-meta">
@@ -247,5 +291,6 @@
   </main>
 
   <script src="js/main.js"></script>
+  <script type="module" src="js/ribbon.js"></script>
 </body>
 </html>
