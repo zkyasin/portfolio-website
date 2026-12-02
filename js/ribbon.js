@@ -67,8 +67,8 @@ function bindSwipe(root) {
   update();
 }
 
-function readAccent(target) {
-  const hex = (getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#C9A227').replace('#', '');
+function readCssColor(name, fallback, target) {
+  const hex = (getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback).replace('#', '');
   if (hex.length < 6) return;
   target.set(
     parseInt(hex.slice(0, 2), 16) / 255,
@@ -95,16 +95,22 @@ function paintOverlay(record, title, accent) {
   const w = canvas.width;
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
-  const g = ctx.createLinearGradient(0, h * 0.78, 0, h);
-  g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(0,0,0,0.45)');
+  const g = ctx.createLinearGradient(0, h * 0.68, 0, h);
+  g.addColorStop(0, 'rgba(8,12,10,0)');
+  g.addColorStop(1, 'rgba(8,12,10,0.72)');
   ctx.fillStyle = g;
-  ctx.fillRect(0, h * 0.78, w, h * 0.22);
+  ctx.fillRect(0, h * 0.68, w, h * 0.32);
   const color = 'rgb(' + Math.round(accent.x * 255) + ',' + Math.round(accent.y * 255) + ',' + Math.round(accent.z * 255) + ')';
   ctx.fillStyle = color;
   ctx.font = '500 40px "IBM Plex Mono", ui-monospace, monospace';
   ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,0.72)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 1;
   ctx.fillText(title, 48, h - 64);
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
   const cx = w - 78;
   const cy = h - 64;
   ctx.beginPath();
@@ -198,6 +204,8 @@ const FRAG = [
   'uniform vec3 uAccent;',
   'uniform float uHover;',
   'uniform float uFade;',
+  'uniform float uSpec;',
+  'uniform float uLight;',
   'uniform float uSheetW;',
   'uniform float uSheetD;',
   'uniform float uSheetT;',
@@ -226,9 +234,11 @@ const FRAG = [
   '  vec2 uv = vUv;',
   '  float crop = 1.6 / (16.0 / 9.0);',
   '  uv.y = (uv.y - 0.5) * crop + 0.5;',
-  '  vec3 col = texture2D(uMap, uv).rgb;',
+  '  vec3 photo = texture2D(uMap, uv).rgb;',
+  '  float ao = smoothstep(0.0, 0.28, vUv.y);',
+  '  photo *= mix(mix(0.88, 0.72, uLight), 1.0, ao);',
   '  vec4 over = texture2D(uOverlay, vUv);',
-  '  col = mix(col, over.rgb, over.a);',
+  '  vec3 col = mix(photo, over.rgb, over.a);',
   '  float qq = vWx / max(uSheetW, 0.0001) * uSheetT + SHEET_SHIFT;',
   '  float dzdx = 0.0;',
   '  if (uSheetW > 0.001 && uSheetD > 0.001) {',
@@ -248,11 +258,11 @@ const FRAG = [
   '  float shade = smoothstep(-0.15, 0.85, qq) * 0.22 * uSheetP;',
   '  col *= 1.0 - shade * (1.0 - d);',
   '  vec3 halfv = normalize(light + view);',
-  '  float spec = pow(max(dot(n, halfv), 0.0), 48.0);',
+  '  float spec = pow(max(dot(n, halfv), 0.0), 56.0);',
   '  float amt = max(uHover, shade);',
-  '  col += spec * 0.34 * amt;',
-  '  float rim = smoothstep(0.012, 0.0, abs(sdf));',
-  '  col = mix(col, vec3(1.0), rim * 0.22);',
+  '  col += spec * uSpec * amt;',
+  '  float rim = smoothstep(0.008, 0.0, abs(sdf));',
+  '  col = mix(col, uAccent, rim * mix(0.36, 0.82, uLight));',
   '  gl_FragColor = vec4(col, uFade);',
   '}'
 ].join('\n');
@@ -267,6 +277,7 @@ async function startGL(root) {
     canvas: canvas,
     antialias: true,
     alpha: true,
+    premultipliedAlpha: false,
     powerPreference: 'high-performance'
   });
   renderer.setClearColor(0x000000, 0);
@@ -279,7 +290,31 @@ async function startGL(root) {
   camera.lookAt(0, -0.35, 0);
 
   const accent = new THREE.Vector3(0.79, 0.64, 0.15);
-  readAccent(accent);
+  const ink = new THREE.Vector3(0.07, 0.09, 0.07);
+  const paper = new THREE.Vector3(0.90, 0.91, 0.89);
+  const line = new THREE.Vector3(0.62, 0.52, 0.18);
+  const label = new THREE.Vector3(0.86, 0.74, 0.42);
+  const shadow = new THREE.Vector3(0.08, 0.1, 0.08);
+  const target = {
+    accent: new THREE.Vector3(),
+    ink: new THREE.Vector3(),
+    paper: new THREE.Vector3(),
+    light: 1
+  };
+  let themeLight = 1;
+  const lighting = { spec: { value: 0.11 }, light: { value: 1 } };
+
+  function sampleTheme() {
+    readCssColor('--accent', '#C9A227', target.accent);
+    readCssColor('--ink', '#111612', target.ink);
+    readCssColor('--paper', '#e6e9e3', target.paper);
+    const luma = target.paper.x * 0.2126 + target.paper.y * 0.7152 + target.paper.z * 0.0722;
+    target.light = luma > 0.45 ? 1 : 0;
+  }
+
+  function paintLabels() {
+    for (let i = 0; i < cards.length; i++) paintOverlay(cards[i].overlay, PROJECTS[i].title, label);
+  }
 
   const sheet = {
     W: { value: 6 },
@@ -290,33 +325,46 @@ async function startGL(root) {
     V: { value: 0 }
   };
 
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(48, 26, 1, 1),
-    new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      vertexShader: [
-        'varying vec3 vWorld;',
-        'void main() {',
-        '  vec4 w = modelMatrix * vec4(position, 1.0);',
-        '  vWorld = w.xyz;',
-        '  gl_Position = projectionMatrix * viewMatrix * w;',
-        '}'
-      ].join('\n'),
-      fragmentShader: [
-        'varying vec3 vWorld;',
-        'void main() {',
-        '  float gx = abs(fract(vWorld.x * 0.55) - 0.5);',
-        '  float gz = abs(fract(vWorld.z * 0.55) - 0.5);',
-        '  float line = 1.0 - smoothstep(0.0, 0.04, min(gx, gz));',
-        '  float dist = length(vWorld.xz);',
-        '  float fade = exp(-dist * 0.11) * smoothstep(18.0, 4.0, dist);',
-        '  float depth = smoothstep(-1.5, 2.5, -vWorld.z);',
-        '  gl_FragColor = vec4(vec3(0.62), line * fade * depth * 0.22);',
-        '}'
-      ].join('\n')
-    })
-  );
+  const floorMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uLineColor: { value: line },
+      uShadowColor: { value: shadow },
+      uLineAlpha: { value: 0.3 },
+      uShadowAmt: { value: 0.28 }
+    },
+    vertexShader: [
+      'varying vec3 vWorld;',
+      'void main() {',
+      '  vec4 w = modelMatrix * vec4(position, 1.0);',
+      '  vWorld = w.xyz;',
+      '  gl_Position = projectionMatrix * viewMatrix * w;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform vec3 uLineColor;',
+      'uniform vec3 uShadowColor;',
+      'uniform float uLineAlpha;',
+      'uniform float uShadowAmt;',
+      'varying vec3 vWorld;',
+      'void main() {',
+      '  float gx = abs(fract(vWorld.x * 0.32) - 0.5);',
+      '  float gz = abs(fract(vWorld.z * 0.32) - 0.5);',
+      '  float line = 1.0 - smoothstep(0.0, 0.045, min(gx, gz));',
+      '  float dist = length(vWorld.xz);',
+      '  float fade = exp(-dist * 0.075) * smoothstep(22.0, 0.6, dist);',
+      '  vec2 s = vWorld.xz - vec2(0.0, 0.35);',
+      '  float shadow = exp(-dot(s * vec2(0.16, 0.38), s * vec2(0.16, 0.38)));',
+      '  float lineA = line * fade * uLineAlpha;',
+      '  float shA = shadow * uShadowAmt;',
+      '  float a = lineA + shA * (1.0 - lineA);',
+      '  vec3 rgb = mix(uShadowColor, uLineColor, lineA / max(a, 0.0001));',
+      '  gl_FragColor = vec4(rgb, a);',
+      '}'
+    ].join('\n')
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(48, 26, 1, 1), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, -CARD_H * 0.62, -2.2);
   floor.renderOrder = -1;
@@ -349,6 +397,8 @@ async function startGL(root) {
       uMap: { value: poster },
       uOverlay: { value: overlay.texture },
       uAccent: { value: accent },
+      uSpec: lighting.spec,
+      uLight: lighting.light,
       uFade: { value: 1 }
     };
     const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
@@ -437,9 +487,36 @@ async function startGL(root) {
   resize();
   new ResizeObserver(resize).observe(stage);
 
+  function applyTheme(k) {
+    accent.lerp(target.accent, k);
+    ink.lerp(target.ink, k);
+    paper.lerp(target.paper, k);
+    themeLight += (target.light - themeLight) * k;
+    const gold = themeLight > 0.5 ? 0.8 : 0.86;
+    line.copy(ink).lerp(accent, gold);
+    const lift = themeLight > 0.5 ? 0.4 : 0.2;
+    label.set(
+      accent.x + (1 - accent.x) * lift,
+      accent.y + (1 - accent.y) * lift,
+      accent.z + (1 - accent.z) * lift
+    );
+    shadow.copy(paper).multiplyScalar(themeLight > 0.5 ? 0.26 : 0.5);
+    floorMat.uniforms.uLineAlpha.value = THREE.MathUtils.lerp(0.62, 0.4, themeLight);
+    floorMat.uniforms.uShadowAmt.value = THREE.MathUtils.lerp(0.55, 0.4, themeLight);
+    lighting.spec.value = THREE.MathUtils.lerp(0.24, 0.1, themeLight);
+    lighting.light.value = themeLight;
+  }
+
+  sampleTheme();
+  applyTheme(1);
+  paintLabels();
+
   new MutationObserver(function () {
-    readAccent(accent);
-    for (let i = 0; i < cards.length; i++) paintOverlay(cards[i].overlay, PROJECTS[i].title, accent);
+    sampleTheme();
+    if (!running) {
+      applyTheme(1);
+      paintLabels();
+    }
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette'] });
 
   function place(card, index, shown) {
@@ -553,6 +630,9 @@ async function startGL(root) {
     if (!visible) { running = false; return; }
     requestAnimationFrame(frame);
     const dt = Math.min(0.033, clock.getDelta() || 0.016);
+    const themeGap = accent.distanceTo(target.accent) + Math.abs(themeLight - target.light);
+    applyTheme(1 - Math.exp(-6.5 * dt));
+    if (themeGap > 0.004) paintLabels();
     if (!dragging) {
       velocity = DRIFT + (velocity - DRIFT) * Math.exp(-FRICTION * dt);
       scroll += velocity * dt;
