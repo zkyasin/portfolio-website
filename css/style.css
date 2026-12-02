@@ -274,15 +274,12 @@ a { color: inherit; }
 .about > .label { grid-column: 1 / 4; }
 .about-body { grid-column: 4 / 10; }
 .about-body .lede { color: var(--ink); }
+.about-links { margin-top: var(--s4); }
+.about-links a { text-decoration: none; transition: color 0.2s; }
+.about-links a:hover { color: var(--accent-text); }
 .caps { grid-column: 4 / 13; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); }
 .caps div { border-top: 1px solid var(--rule); padding-top: var(--s2); display: flex; flex-direction: column; gap: var(--s1); }
 .caps p { font-size: var(--fs-small); line-height: 1.5; }
-
-/* colophon */
-.colophon { border-top: 1px solid var(--rule); padding-block: var(--s4) var(--s6); row-gap: var(--s3); }
-.colophon > .label { grid-column: 1 / 4; }
-.colophon p { grid-column: 4 / 10; font-size: var(--fs-small); color: var(--graphite); max-width: 42em; }
-.colophon .links { grid-column: 10 / 13; justify-content: flex-end; align-self: start; }
 
 /* ============================================================
    case-study pages
@@ -323,7 +320,7 @@ a { color: inherit; }
   .cs-hero-fig .fig-art { min-height: 340px; }
   .exhibit { grid-template-columns: 1fr; }
   .live iframe { height: 600px; }
-  .colophon .links, .next .links { justify-content: flex-start; }
+  .next .links { justify-content: flex-start; }
   .transcript p { grid-template-columns: 52px minmax(0, 1fr); }
   .pipeline li { grid-template-columns: 28px minmax(0, 1fr); row-gap: 4px; }
   .pipeline li.head { display: none; }
