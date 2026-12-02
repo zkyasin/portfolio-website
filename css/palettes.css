@@ -1,0 +1,32 @@
+/* Palettes. Default (no attribute) = A, "Or chaud": warm gold on the original grey-green paper.
+   <html data-palette="d"> = D, "Laiton sur vert profond": brass on forest green.
+   --ascii-rgb is the ink of the ASCII figures; --ascii-invert 1 draws light pixels instead of dark
+   ones, so figures stay a positive image on a dark ground. */
+:root, [data-palette="a"] {
+  --paper:    #e6e9e3;
+  --paper-2:  #dce0d9;
+  --ink:      #111612;
+  --graphite: #4d5650;
+  --rule:     #c2c8c0;
+  --accent:       #C9A227;  /* decoration */
+  --accent-large: #9E7E08;  /* >=24px text, 3.1:1 */
+  --accent-text:  #7A5C00;  /* small text, 5.1:1 */
+  --on-accent:    #111612;
+  --ascii-rgb: 17,22,18;
+  --ascii-invert: 0;
+  color-scheme: light;
+}
+[data-palette="d"] {
+  --paper:    #0F2A22;
+  --paper-2:  #16372D;
+  --ink:      #EDE7D3;
+  --graphite: #A7B5A8;
+  --rule:     #2C4A3F;
+  --accent:       #B8993F;  /* decoration */
+  --accent-large: #C9A94B;  /* >=24px text, 6.7:1 */
+  --accent-text:  #CDAF5A;  /* small text, 7.2:1 */
+  --on-accent:    #0F2A22;
+  --ascii-rgb: 237,231,211;
+  --ascii-invert: 1;
+  color-scheme: dark;
+}

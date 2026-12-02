@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ya-Sin Zenk, ML/AI engineer</title>
+  <meta name="description" content="Ya-Sin Zenk is an ML/AI engineer in Paris. Forecasts with calibrated bands, audits of published energy data, and computer vision for football, each tested against what it claims.">
+  <meta property="og:title" content="Ya-Sin Zenk, ML/AI engineer">
+  <meta property="og:description" content="I build models, test them against what they claim, and publish what holds up.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#e6e9e3">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23C9A227'/%3E%3C/svg%3E">
+  <!-- set the remembered palette before first paint, so there is no flash of the default -->
+  <script>try{if(localStorage.getItem('yz-palette')==='d')document.documentElement.dataset.palette='d'}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/palettes.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- masthead -->
+  <header class="masthead">
+    <div class="wrap grid">
+      <a class="label mh-name" href="./">Ya-Sin Zenk</a>
+      <span class="label mh-mid">ML/AI engineer · Paris</span>
+      <nav class="label mh-end" aria-label="Contact and display">
+        <!-- TODO(Ya-Sin): add Email (mailto:) and LinkedIn links here, as on the reference -->
+        <a href="https://github.com/zkyasin" target="_blank" rel="noopener">GitHub</a>
+        <button class="palette-toggle" type="button" aria-pressed="false" aria-label="Switch to the brass on forest green palette"><span class="sw" aria-hidden="true"></span><span class="txt">Gold</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- hero -->
+    <section class="wrap grid hero">
+      <div class="hero-text">
+        <!-- TODO(Ya-Sin): headline and lede are drafts written from the four repositories; rewrite in your own words -->
+        <h1 class="h1">I build models, test them against what they claim, and publish <em>what holds up.</em></h1>
+        <p class="lede">ML/AI engineer in Paris, currently an ML/AI engineer intern at Dialectic and a student on the M2 in Data Science at ESSEC and CentraleSupélec. My projects start from open data and end on a public page: forecasts with calibrated bands, audits of published energy data, and computer vision for football, each tested under rules written before the first result.</p>
+      </div>
+      <figure class="fig hero-fig">
+        <div class="fig-art">
+          <div class="ascii" data-ascii="images/portrait.webp" data-h="560" data-fs="3" data-mode="portrait" role="img" aria-label="Portrait of Ya-Sin Zenk drawn in layered ASCII characters"></div>
+        </div>
+        <figcaption class="fig-cap caption"><span><b>Fig. 1</b> The author, in ten layers of ASCII</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- contents -->
+    <nav class="wrap grid contents" aria-label="Projects">
+      <span class="label">Selected work</span>
+      <ol>
+        <li><a href="#eu-solar-wind-audit"><span class="label">I</span><span>European Solar and Wind Audit</span><span class="label">Energy data · Weather-based modelling</span></a></li>
+        <li><a href="#france-load-forecast"><span class="label">II</span><span>France Load Forecast</span><span class="label">Forecasting · LLM agent</span></a></li>
+        <li><a href="#predfoot"><span class="label">III</span><span>predfoot</span><span class="label">Computer vision · Uncertainty</span></a></li>
+        <li><a href="#psg"><span class="label">IV</span><span>Studio J+1</span><span class="label">Football analysis · Similarity search</span></a></li>
+      </ol>
+    </nav>
+
+    <!-- plate i: eu-solar-wind-audit -->
+    <article class="wrap grid plate plate--lead" id="eu-solar-wind-audit">
+      <div class="plate-meta">
+        <span class="numeral">I.</span>
+        <dl class="meta">
+          <div><dt>Type</dt><dd>Independent project, 2026</dd></div>
+          <div><dt>Field</dt><dd>Energy data, weather-based modelling, data-quality audit</dd></div>
+          <div><dt>Built with</dt><dd>Python, ERA5, change-point detection (PELT), bootstrap intervals, R (fixest)</dd></div>
+          <div><dt>Live</dt><dd><a href="https://zkyasin.github.io/eu-solar-wind-audit/" target="_blank" rel="noopener">zkyasin.github.io/eu-solar-wind-audit</a></dd></div>
+        </dl>
+      </div>
+      <figure class="fig plate-art">
+        <div class="fig-art">
+          <div class="ascii" data-ascii="images/turbine.webp" data-h="400" data-fs="3" role="img" aria-label="A wind turbine in front of the sun drawn in layered ASCII"></div>
+        </div>
+        <figcaption class="fig-cap caption"><span><b>Fig. 2</b> Wind and sun, the fleet's potential</span></figcaption>
+      </figure>
+      <div class="plate-body">
+        <h2 class="plate-title">European Solar and Wind Audit</h2>
+        <div class="prose">
+          <p>How comparable are the solar and wind figures that grid operators publish across Europe? The audit models the output each fleet could have produced from ERA5 weather and installed capacity, calibrates it on hours with normal prices, and uses it as a reference to find gaps, shifted hours, impossible values and breaks in level.</p>
+          <p>The same reference estimates how much output was held back when prices turned negative. The validation rules were written and tagged before the first result, and every later change is listed with its date and reason.</p>
+        </div>
+        <div class="links">
+          <a class="link" href="https://zkyasin.github.io/eu-solar-wind-audit/" target="_blank" rel="noopener">Open the results</a>
+          <a class="link" href="https://github.com/zkyasin/eu-solar-wind-audit" target="_blank" rel="noopener">Read the code</a>
+        </div>
+      </div>
+      <div class="plate-extra">
+        <div class="data-block">
+          <span class="caption">Solar and onshore wind in mainland France, Germany and the two Danish price areas, 2019–2025</span>
+          <div class="data">
+            <div><b>194</b><span class="label">anomalies found in the French series</span></div>
+            <div><b>110</b><span class="label">in Germany, 21 in Denmark</span></div>
+            <div><b>0.98–0.99</b><span class="label">hourly correlation with published output, France and Germany</span></div>
+            <div class="hl"><b>1.58 TWh</b><span class="label">solar held back at negative prices, France 2025 · RTE publishes 1.46</span></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- plate ii: france-load-forecast -->
+    <article class="wrap grid plate plate--right" id="france-load-forecast">
+      <div class="plate-meta">
+        <span class="numeral">II.</span>
+        <dl class="meta">
+          <div><dt>Type</dt><dd>Independent project, 2026, rebuilt every Monday</dd></div>
+          <div><dt>Field</dt><dd>Time-series forecasting, conformal bands, tool-using LLM agent</dd></div>
+          <div><dt>Built with</dt><dd>statsmodels (Kalman filter), DuckDB, LangChain, FastAPI on Cloud Run, Vite, Observable Plot</dd></div>
+          <div><dt>Live</dt><dd><a href="https://zkyasin.github.io/france-load-forecast/" target="_blank" rel="noopener">zkyasin.github.io/france-load-forecast</a></dd></div>
+        </dl>
+      </div>
+      <div class="plate-body">
+        <h2 class="plate-title">France Load Forecast</h2>
+        <div class="prose">
+          <p>Monthly forecasts of French electricity consumption, rebuilt every Monday from RTE's open data: the energy and the peak of the next twelve months with a calibrated band, and each monthly gap split into weather, calendar, structural and residual terms.</p>
+          <p>An agent answers questions in French from the published figures only, and a verifier refuses any number that no tool returned. When a band is too narrow, the page says so.</p>
+        </div>
+        <div class="links">
+          <a class="link" href="https://zkyasin.github.io/france-load-forecast/" target="_blank" rel="noopener">Open the forecast</a>
+          <a class="link" href="https://github.com/zkyasin/france-load-forecast" target="_blank" rel="noopener">Read the code</a>
+        </div>
+      </div>
+      <figure class="fig plate-art">
+        <div class="fig-art">
+          <div class="ascii" data-ascii="images/pylon.webp" data-h="400" data-fs="3" role="img" aria-label="A high-voltage pylon drawn in layered ASCII"></div>
+        </div>
+        <figcaption class="fig-cap caption"><span><b>Fig. 3</b> The pylon: twelve months of French load</span></figcaption>
+      </figure>
+      <div class="plate-extra">
+        <div class="exhibit">
+          <span class="exhibit-big">2.96 %</span>
+          <p class="caption" style="max-width:52ch">Average error of the one-month-ahead median forecast of monthly energy since 2016, against 4.41 % for the same month a year earlier. A daily state-space model, fitted on the last three years, replays the weather of every year since 2012.</p>
+        </div>
+        <div class="data">
+          <div><b>79 %</b><span class="label">of months since 2018 inside the P10–P90 band</span></div>
+          <div><b>4.16 %</b><span class="label">peak error one month ahead, against 5.66 %</span></div>
+          <div class="hl"><b>36 / 40</b><span class="label">frozen questions passed by the agent, gpt-oss-120b</span></div>
+          <div><b>−20.5 TWh</b><span class="label">weather-corrected consumption against 2019</span></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- plate iii: predfoot -->
+    <article class="wrap grid plate plate--split" id="predfoot">
+      <div class="plate-meta">
+        <span class="numeral">III.</span>
+        <dl class="meta">
+          <div><dt>Type</dt><dd>Independent project, 2026, preregistered test</dd></div>
+          <div><dt>Field</dt><dd>Computer vision, camera calibration, calibrated uncertainty</dd></div>
+          <div><dt>Built with</dt><dd>Python, PnLCalib, conformal error zones, SkillCorner open-data format, Docker</dd></div>
+          <div><dt>Live</dt><dd><a href="https://huggingface.co/spaces/Ya-SinZ/predfoot" target="_blank" rel="noopener">huggingface.co/spaces/Ya-SinZ/predfoot</a></dd></div>
+        </dl>
+      </div>
+      <figure class="fig plate-art">
+        <div class="fig-art">
+          <div class="ascii" data-ascii="images/pitch.webp" data-h="380" data-fs="3" role="img" aria-label="A football pitch in perspective with players and their error zones, drawn in layered ASCII"></div>
+        </div>
+        <figcaption class="fig-cap caption"><span><b>Fig. 4</b> Players and their error zones</span></figcaption>
+      </figure>
+      <div class="plate-body">
+        <h2 class="plate-title">predfoot</h2>
+        <div class="prose">
+          <p>Where every player stands, read from a TV picture, and how far off it could be. predfoot reads the pitch markings to recover the camera, smooths it over time, and places each player on the pitch in metres with an error zone that should hold the true position nine times in ten.</p>
+          <p>It was tested once, on 49 clips from three matches kept out of development, under a protocol frozen in advance and locked with checksums in git. Every result is published, including the target it missed.</p>
+        </div>
+        <div class="links">
+          <a class="link" href="https://huggingface.co/spaces/Ya-SinZ/predfoot" target="_blank" rel="noopener">Open the live page</a>
+          <a class="link" href="https://github.com/zkyasin/predfoot" target="_blank" rel="noopener">Read the code</a>
+        </div>
+      </div>
+      <div class="plate-extra">
+        <div class="data">
+          <div class="hl"><b>1.2 m</b><span class="label">9 players in 10 placed within, 1.8 m without smoothing</span></div>
+          <div><b>3.4 %</b><span class="label">extra distance covered from camera wobble, 26.1 % without</span></div>
+          <div><b>5.5 %</b><span class="label">extra high-speed running, 72.4 % without</span></div>
+          <div><b>93.1 %</b><span class="label">true positions inside their 90 % zone: target missed</span></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- plate iv: psg / studio j+1 -->
+    <article class="wrap grid plate plate--right" id="psg">
+      <div class="plate-meta">
+        <span class="numeral">IV.</span>
+        <dl class="meta">
+          <div><dt>Type</dt><dd>Personal project, video and data analysis on open data</dd></div>
+          <div><dt>Field</dt><dd>Football analysis, similarity search, pass-lane modelling</dd></div>
+          <div><dt>Built with</dt><dd>Python standard library, three.js, StatsBomb Open Data, Sportscode XML</dd></div>
+          <div><dt>Live</dt><dd><a href="https://zkyasin.github.io/psg/" target="_blank" rel="noopener">zkyasin.github.io/psg</a></dd></div>
+        </dl>
+      </div>
+      <div class="plate-body">
+        <h2 class="plate-title">Studio J+1</h2>
+        <div class="prose">
+          <p>A day-after session for one young midfielder, built from one match. One command codes each of his actions by objective, exports them as Sportscode XML, and finds for every reception the three closest situations played by professional midfielders.</p>
+          <p>A pass-lane model based on interception time counts the forward lanes open at each reception. The same calculation drives an interactive 3D model, “Et si… ?”, where you move the player and watch the lanes change.</p>
+        </div>
+        <div class="links">
+          <a class="link" href="https://zkyasin.github.io/psg/" target="_blank" rel="noopener">Open the session</a>
+          <a class="link" href="https://github.com/zkyasin/psg" target="_blank" rel="noopener">Read the code</a>
+        </div>
+      </div>
+      <figure class="fig plate-art">
+        <div class="fig-art">
+          <div class="ascii" data-ascii="images/ball.webp" data-h="360" data-fs="3" role="img" aria-label="A football drawn in layered ASCII"></div>
+        </div>
+        <figcaption class="fig-cap caption"><span><b>Fig. 5</b> The ball, one reception at a time</span></figcaption>
+      </figure>
+      <div class="plate-extra">
+        <div class="exhibit">
+          <span class="exhibit-big">4–2</span>
+          <p class="caption" style="max-width:52ch">PSG v Nantes, 4 March 2023. The case study follows Warren Zaïre-Emery, 16 on the day, through one match, then checks the same indicators on the next one, Brest 1–2 PSG.</p>
+        </div>
+        <div class="data">
+          <div><b>~8,500</b><span class="label">professional receptions in the library</span></div>
+          <div><b>3</b><span class="label">closest twins found for every reception</span></div>
+          <div class="hl"><b>1</b><span class="label">command builds the whole kit, in about fifteen seconds</span></div>
+          <div><b>2</b><span class="label">implementations of the lane model, Python and JavaScript, tested equal</span></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- about -->
+    <section class="wrap grid about" id="about">
+      <span class="label">About</span>
+      <div class="about-body">
+        <!-- TODO(Ya-Sin): background, previous studies and what you want next -->
+        <p class="lede">I'm an ML/AI engineer intern at Dialectic and a student on the M2 in Data Science at ESSEC and CentraleSupélec, in Paris. I'm most useful where a model has to be defended: writing the evaluation before the result, measuring what the error does downstream, and saying plainly when a target is missed.</p>
+      </div>
+      <div class="caps">
+        <div><span class="label">Machine learning</span><p>State-space models and Kalman filters, conformal prediction, camera calibration, change-point detection, tool-using LLM agents with verification</p></div>
+        <div><span class="label">Engineering</span><p>Python, uv, DuckDB, FastAPI, Docker, Cloud Run, GitHub Actions, TypeScript, Vite, three.js, R</p></div>
+        <div><span class="label">Method</span><p>Preregistered tests, frozen evaluation plans, backtests, bootstrap intervals, independent recomputation of published numbers</p></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- colophon -->
+  <footer class="wrap grid colophon">
+    <span class="label">Colophon</span>
+    <p>The figures are drawn live in your browser from ten layers of ASCII, split by brightness and shifting as you move. Set in Newsreader and IBM Plex Mono, with gold as the only accent, or brass on forest green from the switch at the top. Built in plain HTML, CSS and JavaScript; the layout follows the portfolio of <a href="https://alinakuznetsova.net/" target="_blank" rel="noopener">Alina Kuznetsova</a>.</p>
+    <nav class="links label" aria-label="Contact">
+      <!-- TODO(Ya-Sin): Email and LinkedIn -->
+      <a class="link plain" href="https://github.com/zkyasin" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
