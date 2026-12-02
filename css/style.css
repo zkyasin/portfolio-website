@@ -274,7 +274,7 @@ a { color: inherit; }
 .about > .label { grid-column: 1 / 4; }
 .about-body { grid-column: 4 / 10; }
 .about-body .lede { color: var(--ink); }
-.about-links { margin-top: var(--s4); }
+.about-links { margin-top: var(--s4); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s3); }
 .about-links a { text-decoration: none; transition: color 0.2s; }
 .about-links a:hover { color: var(--accent-text); }
 .caps { grid-column: 4 / 13; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); }
