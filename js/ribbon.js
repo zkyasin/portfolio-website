@@ -1,7 +1,7 @@
-/* Project ribbon, after the strip on jesperlandberg.com.
+/* Project ribbon under Selected work.
    Cards sit edge to edge. A shared depth-S in world x, seen in perspective,
    makes one ribbon. Hover bows the middle of a card back without moving its
-   silhouette or its texture coordinates. See docs/ribbon-reference.md. */
+   silhouette or its texture coordinates. */
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
