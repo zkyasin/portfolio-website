@@ -230,7 +230,14 @@ a { color: inherit; }
   pointer-events: none;
   background: radial-gradient(ellipse 68% 56% at 50% 64%, rgba(8, 16, 12, 0.14), transparent 70%);
 }
-.ribbon-stage.is-drag { cursor: grabbing; }
+.ribbon.is-gl .ribbon-stage {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  touch-action: none;
+}
+.ribbon-stage.is-drag,
+.ribbon-stage.is-drag .ribbon-hit { cursor: grabbing; }
 .ribbon-gl {
   position: absolute;
   inset: 0;
@@ -248,6 +255,10 @@ html.ribbon-pending .ribbon-fallback { visibility: hidden; }
   display: block;
   border-radius: 28px;
   pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 .ribbon-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .ribbon-fallback {
