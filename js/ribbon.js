@@ -443,6 +443,8 @@ async function startGL(root) {
     hit.target = '_blank';
     hit.rel = 'noopener';
     hit.setAttribute('aria-label', project.title);
+    hit.draggable = false;
+    hit.addEventListener('dragstart', function (event) { event.preventDefault(); });
     hits.appendChild(hit);
 
     cards.push({ mesh: mesh, uniforms: uniforms, overlay: overlay, hit: hit, hover: 0, hoverVel: 0, x: 0 });
@@ -565,43 +567,98 @@ async function startGL(root) {
     }
   }
 
+  const TAP_PX = 5;
+  const TAP_MS = 250;
+  let activePointer = null;
+  let downX = 0;
+  let downY = 0;
+  let downTime = 0;
+  let suppressClick = false;
+
+  function pointToCard(clientX, clientY) {
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    pointer.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    scene.updateMatrixWorld(true);
+    raycaster.setFromCamera(pointer, camera);
+    const hits3 = raycaster.intersectObjects(cards.map(function (c) { return c.mesh; }), false);
+    for (let i = 0; i < hits3.length; i++) {
+      const index = hits3[i].object.userData.index;
+      if (cards[index].uniforms.uFade.value > 0.2) return cards[index];
+    }
+    return null;
+  }
+
+  function cardFromEventTarget(target) {
+    const link = target && target.closest ? target.closest('.ribbon-hit') : null;
+    if (!link || !hits.contains(link)) return null;
+    for (let i = 0; i < cards.length; i++) if (cards[i].hit === link) return cards[i];
+    return null;
+  }
+
+  stage.addEventListener('dragstart', function (event) { event.preventDefault(); });
   stage.addEventListener('pointermove', function (e) {
+    if (activePointer != null && e.pointerId !== activePointer) return;
     const rect = stage.getBoundingClientRect();
     pointer.set(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1
     );
     pointerInside = true;
-    if (!dragging) return;
+    if (activePointer == null) return;
+    const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+    dragMoved = dist;
+    if (dist < TAP_PX) return;
     const now = performance.now();
     const dt = Math.max(0.008, (now - lastMove) / 1000);
     const dx = e.clientX - lastX;
     const delta = -dx / rect.width * (sheet.W.value * 2 / PITCH) * 0.92;
     scroll += delta;
     velocity = delta / dt;
-    dragMoved += Math.abs(dx);
     lastX = e.clientX;
     lastMove = now;
   });
-  stage.addEventListener('pointerleave', function () { pointerInside = false; });
+  stage.addEventListener('pointerleave', function () {
+    if (activePointer == null) pointerInside = false;
+  });
   stage.addEventListener('pointerdown', function (e) {
+    if (e.button != null && e.button !== 0) return;
+    if (activePointer != null) return;
+    activePointer = e.pointerId;
     dragging = true;
     dragMoved = 0;
-    lastX = e.clientX;
-    lastMove = performance.now();
+    downX = lastX = e.clientX;
+    downY = e.clientY;
+    downTime = lastMove = performance.now();
+    velocity = 0;
     stage.classList.add('is-drag');
     if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+    e.preventDefault();
   });
-  window.addEventListener('pointerup', function () {
+  function endPointer(e, cancelled) {
+    if (activePointer == null || e.pointerId !== activePointer) return;
+    const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+    const elapsed = performance.now() - downTime;
+    const card = pointToCard(e.clientX, e.clientY) || cardFromEventTarget(e.target);
+    const tap = !cancelled && dist < TAP_PX && elapsed < TAP_MS && card;
+    if (tap) window.open(card.hit.href, '_blank', 'noopener');
+    if (tap || dist >= TAP_PX) suppressClick = true;
+    if (dist < TAP_PX) velocity = DRIFT;
     dragging = false;
+    activePointer = null;
     stage.classList.remove('is-drag');
-  });
+    if (stage.hasPointerCapture && stage.hasPointerCapture(e.pointerId)) stage.releasePointerCapture(e.pointerId);
+  }
+  stage.addEventListener('pointerup', function (e) { endPointer(e, false); });
+  stage.addEventListener('pointercancel', function (e) { endPointer(e, true); });
   stage.addEventListener('click', function (e) {
-    if (dragMoved > 8) {
-      e.preventDefault();
-      e.stopPropagation();
-      dragMoved = 0;
-    }
+    if (!suppressClick) return;
+    e.preventDefault();
+    e.stopPropagation();
+    suppressClick = false;
   }, true);
   stage.addEventListener('wheel', function (e) {
     if (!pointerInside) return;
