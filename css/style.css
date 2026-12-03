@@ -234,10 +234,10 @@ a { color: inherit; }
   user-select: none;
   -webkit-user-select: none;
   -webkit-user-drag: none;
-  touch-action: none;
 }
 .ribbon-stage.is-drag,
 .ribbon-stage.is-drag .ribbon-hit { cursor: grabbing; }
+.ribbon-stage.is-drag { touch-action: none; }
 .ribbon-gl {
   position: absolute;
   inset: 0;

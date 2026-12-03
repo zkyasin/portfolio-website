@@ -574,6 +574,28 @@ async function startGL(root) {
   let downY = 0;
   let downTime = 0;
   let suppressClick = false;
+  let aimX = 0;
+  let aimY = 0;
+
+  function cardFromEventTarget(target) {
+    const link = target && target.closest ? target.closest('.ribbon-hit') : null;
+    if (!link || !hits.contains(link)) return null;
+    for (let i = 0; i < cards.length; i++) if (cards[i].hit === link) return cards[i];
+    return null;
+  }
+
+  function aimFromEvent(e) {
+    if (activePointer != null && e.pointerId !== activePointer) return;
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    aimX = e.clientX;
+    aimY = e.clientY;
+    pointer.set(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    pointerInside = true;
+  }
 
   function pointToCard(clientX, clientY) {
     const rect = stage.getBoundingClientRect();
@@ -592,23 +614,19 @@ async function startGL(root) {
     return null;
   }
 
-  function cardFromEventTarget(target) {
-    const link = target && target.closest ? target.closest('.ribbon-hit') : null;
-    if (!link || !hits.contains(link)) return null;
-    for (let i = 0; i < cards.length; i++) if (cards[i].hit === link) return cards[i];
-    return null;
+  function cardUnderPointer() {
+    const under = document.elementFromPoint(aimX, aimY);
+    const fromLink = cardFromEventTarget(under);
+    if (fromLink && fromLink.uniforms.uFade.value > 0.2) return fromLink;
+    return pointToCard(aimX, aimY);
   }
 
   stage.addEventListener('dragstart', function (event) { event.preventDefault(); });
+  stage.addEventListener('pointerover', aimFromEvent, true);
   stage.addEventListener('pointermove', function (e) {
-    if (activePointer != null && e.pointerId !== activePointer) return;
+    aimFromEvent(e);
+    if (activePointer == null || e.pointerId !== activePointer) return;
     const rect = stage.getBoundingClientRect();
-    pointer.set(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -((e.clientY - rect.top) / rect.height) * 2 + 1
-    );
-    pointerInside = true;
-    if (activePointer == null) return;
     const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
     dragMoved = dist;
     if (dist < TAP_PX) return;
@@ -620,9 +638,14 @@ async function startGL(root) {
     velocity = delta / dt;
     lastX = e.clientX;
     lastMove = now;
-  });
-  stage.addEventListener('pointerleave', function () {
-    if (activePointer == null) pointerInside = false;
+  }, true);
+  stage.addEventListener('pointerleave', function (e) {
+    if (activePointer != null) return;
+    const next = e.relatedTarget;
+    if (next && stage.contains(next)) return;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    if (under && stage.contains(under)) return;
+    pointerInside = false;
   });
   stage.addEventListener('pointerdown', function (e) {
     if (e.button != null && e.button !== 0) return;
@@ -700,9 +723,11 @@ async function startGL(root) {
     scene.updateMatrixWorld(true);
 
     raycaster.setFromCamera(pointer, camera);
-    const hits3 = pointerInside ? raycaster.intersectObjects(cards.map(function (c) { return c.mesh; }), false) : [];
     let hovered = -1;
-    if (hits3.length) hovered = hits3[0].object.userData.index;
+    if (pointerInside) {
+      const direct = cardUnderPointer();
+      if (direct) hovered = direct.mesh.userData.index;
+    }
 
     for (let i = 0; i < cards.length; i++) {
       const card = cards[i];
