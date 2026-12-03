@@ -1,7 +1,7 @@
-/* Curved project ribbon under Selected work.
-   Desktop: WebGL planes on an arc, looping video textures, a vertex-shader bend,
-   and a springy radial bulge that follows the pointer.
-   Narrow screens and reduced motion keep the poster row. */
+/* Project ribbon, after the strip on jesperlandberg.com.
+   Cards sit edge to edge. A shared depth-S in world x, seen in perspective,
+   makes one ribbon. Hover bows the middle of a card back without moving its
+   silhouette or its texture coordinates. See docs/ribbon-reference.md. */
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
@@ -14,6 +14,13 @@ const PROJECTS = [
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const narrowQuery = window.matchMedia('(max-width: 760px)');
+
+const FOV = 50;
+const CAM_Z = 9.2;
+const CARD_H = 4.55;
+const CARD_W = CARD_H * (16 / 9);
+const GAP = CARD_W * 0.018;
+const PITCH = CARD_W + GAP;
 
 function boot() {
   const root = document.querySelector('#work-ribbon');
@@ -46,9 +53,12 @@ function bindSwipe(root) {
     const mid = scroller.getBoundingClientRect().left + scroller.clientWidth / 2;
     for (let i = 0; i < cards.length; i++) {
       const rect = cards[i].getBoundingClientRect();
-      const d = (rect.left + rect.width / 2 - mid) / scroller.clientWidth;
-      const ry = Math.max(-1, Math.min(1, d)) * -28;
-      cards[i].style.transform = 'perspective(1100px) rotateY(' + ry + 'deg)';
+      const d = (rect.left + rect.width / 2 - mid) / (scroller.clientWidth * 0.5);
+      const q = Math.max(-1.4, Math.min(1.4, d));
+      const depth = Math.sin(Math.PI * (q * 0.85 - 0.15)) * Math.exp(-q * q);
+      const ry = -depth * 8;
+      const sc = 1 + depth * 0.08;
+      cards[i].style.transform = 'perspective(900px) translateZ(' + (depth * 28).toFixed(1) + 'px) rotateY(' + ry.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
     }
   }
   scroller.addEventListener('scroll', function () {
@@ -57,8 +67,8 @@ function bindSwipe(root) {
   update();
 }
 
-function readAccent(target) {
-  const hex = (getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#C9A227').replace('#', '');
+function readCssColor(name, fallback, target) {
+  const hex = (getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback).replace('#', '');
   if (hex.length < 6) return;
   target.set(
     parseInt(hex.slice(0, 2), 16) / 255,
@@ -69,8 +79,8 @@ function readAccent(target) {
 
 function makeOverlay(THREE, title, accent) {
   const canvas = document.createElement('canvas');
-  canvas.width = 1280;
-  canvas.height = 800;
+  canvas.width = 1600;
+  canvas.height = 900;
   const ctx = canvas.getContext('2d');
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.LinearSRGBColorSpace;
@@ -85,32 +95,177 @@ function paintOverlay(record, title, accent) {
   const w = canvas.width;
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
-  const g = ctx.createLinearGradient(0, h * 0.62, 0, h);
-  g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(0,0,0,0.62)');
+  const g = ctx.createLinearGradient(0, h * 0.68, 0, h);
+  g.addColorStop(0, 'rgba(8,12,10,0)');
+  g.addColorStop(1, 'rgba(8,12,10,0.72)');
   ctx.fillStyle = g;
-  ctx.fillRect(0, h * 0.62, w, h * 0.38);
+  ctx.fillRect(0, h * 0.68, w, h * 0.32);
   const color = 'rgb(' + Math.round(accent.x * 255) + ',' + Math.round(accent.y * 255) + ',' + Math.round(accent.z * 255) + ')';
   ctx.fillStyle = color;
-  ctx.font = '500 34px "IBM Plex Mono", ui-monospace, monospace';
+  ctx.font = '500 40px "IBM Plex Mono", ui-monospace, monospace';
   ctx.textBaseline = 'middle';
-  ctx.fillText(title.toUpperCase(), 48, h - 58);
+  ctx.shadowColor = 'rgba(0,0,0,0.72)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 1;
+  ctx.fillText(title, 48, h - 64);
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
   const cx = w - 78;
-  const cy = h - 58;
+  const cy = h - 64;
   ctx.beginPath();
-  ctx.arc(cx, cy, 26, 0, Math.PI * 2);
-  ctx.lineWidth = 2;
+  ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fill();
+  ctx.lineWidth = 1.75;
   ctx.strokeStyle = color;
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(cx - 8, cy);
+  ctx.moveTo(cx - 7, cy);
+  ctx.lineTo(cx + 6, cy);
+  ctx.moveTo(cx + 1, cy - 5);
   ctx.lineTo(cx + 7, cy);
-  ctx.moveTo(cx + 2, cy - 6);
-  ctx.lineTo(cx + 8, cy);
-  ctx.lineTo(cx + 2, cy + 6);
+  ctx.lineTo(cx + 1, cy + 5);
   ctx.stroke();
   record.texture.needsUpdate = true;
 }
+
+const VERT = [
+  'uniform float uHover;',
+  'uniform float uDent;',
+  'uniform float uResY;',
+  'uniform float uSheetW;',
+  'uniform float uSheetD;',
+  'uniform float uSheetT;',
+  'uniform float uSheetC;',
+  'uniform float uSheetP;',
+  'uniform float uSheetV;',
+  'varying vec2 vUv;',
+  'varying float vWx;',
+  'const float SHEET_PI = 3.14159265;',
+  'const float SHEET_SHIFT = -0.2;',
+  'const float SHEET_TAIL = 1.0;',
+  'const float SHEET_BANK = -0.16;',
+  'const float SHEET_DIAG = 0.035;',
+  'const float SHEET_REAR_Y = 0.08;',
+  'const float SHEET_REAR_Z = 0.16;',
+  'float sheetQ(float wx) {',
+  '  return wx / max(uSheetW, 0.0001) * uSheetT + SHEET_SHIFT;',
+  '}',
+  'float sheetShape(float q) {',
+  '  float g = exp(-SHEET_TAIL * q * q);',
+  '  return mix(1.0 - q * q, sin(SHEET_PI * q), uSheetC) * g;',
+  '}',
+  'float sheetShapeSlope(float q) {',
+  '  float g = exp(-SHEET_TAIL * q * q);',
+  '  float bowl = -2.0 * q * (1.0 + SHEET_TAIL * (1.0 - q * q));',
+  '  float ess = SHEET_PI * cos(SHEET_PI * q) - 2.0 * SHEET_TAIL * q * sin(SHEET_PI * q);',
+  '  return mix(bowl, ess, uSheetC) * g;',
+  '}',
+  'float sheetRoll(float wx) {',
+  '  if (uSheetW < 0.001) return 0.0;',
+  '  return SHEET_BANK * sheetShapeSlope(sheetQ(wx)) / SHEET_PI * uSheetC * uSheetP;',
+  '}',
+  'float dome(vec2 uv) {',
+  '  vec2 q = uv * 2.0 - 1.0;',
+  '  return (1.0 - q.x * q.x) * (1.0 - q.y * q.y);',
+  '}',
+  'void main() {',
+  '  vUv = uv;',
+  '  vec3 p = position;',
+  '  if (uHover > 0.0001) p.z -= uHover * uDent * uResY * dome(uv);',
+  '  vec4 w = modelMatrix * vec4(p, 1.0);',
+  '  float a = sheetRoll(w.x);',
+  '  if (uSheetV > 0.001 && uSheetW > 0.001) {',
+  '    float qe = w.x / uSheetW;',
+  '    a += 0.55 * uSheetV * smoothstep(0.35, 0.95, abs(qe)) * sign(qe) * uSheetP;',
+  '  }',
+  '  float s = sin(a);',
+  '  float c = cos(a);',
+  '  w.yz = vec2(w.y * c - w.z * s, w.y * s + w.z * c);',
+  '  w.z += -uSheetD * sheetShape(sheetQ(w.x)) * uSheetP;',
+  '  if (uSheetW > 0.001) {',
+  '    float qw = w.x / uSheetW;',
+  '    w.y += SHEET_DIAG * w.x * uSheetP;',
+  '    if (uSheetV > 0.001) {',
+  '      float m = 1.0 - smoothstep(-0.8, 0.35, qw);',
+  '      w.y += SHEET_REAR_Y * uSheetW * uSheetV * m * uSheetP;',
+  '      w.z += SHEET_REAR_Z * uSheetW * uSheetV * m * uSheetP;',
+  '    }',
+  '  }',
+  '  vWx = w.x;',
+  '  gl_Position = projectionMatrix * viewMatrix * w;',
+  '}'
+].join('\n');
+
+const FRAG = [
+  'uniform sampler2D uMap;',
+  'uniform sampler2D uOverlay;',
+  'uniform vec3 uAccent;',
+  'uniform float uHover;',
+  'uniform float uFade;',
+  'uniform float uSpec;',
+  'uniform float uLight;',
+  'uniform float uSheetW;',
+  'uniform float uSheetD;',
+  'uniform float uSheetT;',
+  'uniform float uSheetC;',
+  'uniform float uSheetP;',
+  'uniform vec2 uRes;',
+  'varying vec2 vUv;',
+  'varying float vWx;',
+  'const float SHEET_PI = 3.14159265;',
+  'const float SHEET_SHIFT = -0.2;',
+  'const float SHEET_TAIL = 1.0;',
+  'float sheetShapeSlope(float q) {',
+  '  float g = exp(-SHEET_TAIL * q * q);',
+  '  float bowl = -2.0 * q * (1.0 + SHEET_TAIL * (1.0 - q * q));',
+  '  float ess = SHEET_PI * cos(SHEET_PI * q) - 2.0 * SHEET_TAIL * q * sin(SHEET_PI * q);',
+  '  return mix(bowl, ess, uSheetC) * g;',
+  '}',
+  'float dome(vec2 uv) {',
+  '  vec2 q = uv * 2.0 - 1.0;',
+  '  return (1.0 - q.x * q.x) * (1.0 - q.y * q.y);',
+  '}',
+  'void main() {',
+  '  vec2 q = abs(vUv - 0.5) - vec2(0.5 - 0.04);',
+  '  float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.04;',
+  '  if (sdf > 0.004) discard;',
+  '  vec2 uv = vUv;',
+  '  float crop = 1.6 / (16.0 / 9.0);',
+  '  uv.y = (uv.y - 0.5) * crop + 0.5;',
+  '  vec3 photo = texture2D(uMap, uv).rgb;',
+  '  float ao = smoothstep(0.0, 0.28, vUv.y);',
+  '  photo *= mix(mix(0.88, 0.72, uLight), 1.0, ao);',
+  '  vec4 over = texture2D(uOverlay, vUv);',
+  '  vec3 col = mix(photo, over.rgb, over.a);',
+  '  float qq = vWx / max(uSheetW, 0.0001) * uSheetT + SHEET_SHIFT;',
+  '  float dzdx = 0.0;',
+  '  if (uSheetW > 0.001 && uSheetD > 0.001) {',
+  '    dzdx += uSheetD * sheetShapeSlope(qq) * uSheetT / uSheetW * uSheetP;',
+  '  }',
+  '  float dzdy = 0.0;',
+  '  if (uHover > 0.0001) {',
+  '    vec2 h = vUv * 2.0 - 1.0;',
+  '    float a = uHover * 0.1;',
+  '    dzdx += 4.0 * a * uRes.y * h.x * (1.0 - h.y * h.y) / max(uRes.x, 0.0001);',
+  '    dzdy += 4.0 * a * h.y * (1.0 - h.x * h.x);',
+  '  }',
+  '  vec3 n = normalize(vec3(-dzdx, -dzdy, 1.0));',
+  '  vec3 light = normalize(vec3(-0.35, 0.45, 1.0));',
+  '  vec3 view = vec3(0.0, 0.15, 1.0);',
+  '  float d = dot(n, light) * 0.5 + 0.5;',
+  '  float shade = smoothstep(-0.15, 0.85, qq) * 0.22 * uSheetP;',
+  '  col *= 1.0 - shade * (1.0 - d);',
+  '  vec3 halfv = normalize(light + view);',
+  '  float spec = pow(max(dot(n, halfv), 0.0), 56.0);',
+  '  float amt = max(uHover, shade);',
+  '  col += spec * uSpec * amt;',
+  '  float rim = smoothstep(0.008, 0.0, abs(sdf));',
+  '  col = mix(col, uAccent, rim * mix(0.36, 0.82, uLight));',
+  '  gl_FragColor = vec4(col, uFade);',
+  '}'
+].join('\n');
 
 async function startGL(root) {
   const THREE = await import(THREE_URL);
@@ -122,114 +277,100 @@ async function startGL(root) {
     canvas: canvas,
     antialias: true,
     alpha: true,
+    premultipliedAlpha: false,
     powerPreference: 'high-performance'
   });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  camera.position.set(0, 0.38, 1.35);
-  camera.lookAt(0, 0.02, -2.4);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
+  camera.position.set(0, 1.15, CAM_Z);
+  camera.lookAt(0, -0.35, 0);
 
   const accent = new THREE.Vector3(0.79, 0.64, 0.15);
-  readAccent(accent);
+  const ink = new THREE.Vector3(0.07, 0.09, 0.07);
+  const paper = new THREE.Vector3(0.90, 0.91, 0.89);
+  const line = new THREE.Vector3(0.62, 0.52, 0.18);
+  const label = new THREE.Vector3(0.86, 0.74, 0.42);
+  const shadow = new THREE.Vector3(0.08, 0.1, 0.08);
+  const target = {
+    accent: new THREE.Vector3(),
+    ink: new THREE.Vector3(),
+    paper: new THREE.Vector3(),
+    light: 1
+  };
+  let themeLight = 1;
+  const lighting = { spec: { value: 0.11 }, light: { value: 1 } };
+
+  function sampleTheme() {
+    readCssColor('--accent', '#C9A227', target.accent);
+    readCssColor('--ink', '#111612', target.ink);
+    readCssColor('--paper', '#e6e9e3', target.paper);
+    const luma = target.paper.x * 0.2126 + target.paper.y * 0.7152 + target.paper.z * 0.0722;
+    target.light = luma > 0.45 ? 1 : 0;
+  }
+
+  function paintLabels() {
+    for (let i = 0; i < cards.length; i++) paintOverlay(cards[i].overlay, PROJECTS[i].title, label);
+  }
+
+  const sheet = {
+    W: { value: 6 },
+    D: { value: 2.7 },
+    T: { value: 1.15 },
+    C: { value: 1 },
+    P: { value: 1 },
+    V: { value: 0 }
+  };
 
   const floorMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uAccent: { value: accent } },
+    uniforms: {
+      uLineColor: { value: line },
+      uShadowColor: { value: shadow },
+      uLineAlpha: { value: 0.3 },
+      uShadowAmt: { value: 0.28 }
+    },
     vertexShader: [
       'varying vec3 vWorld;',
       'void main() {',
-      '  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;',
-      '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+      '  vec4 w = modelMatrix * vec4(position, 1.0);',
+      '  vWorld = w.xyz;',
+      '  gl_Position = projectionMatrix * viewMatrix * w;',
       '}'
     ].join('\n'),
     fragmentShader: [
-      'uniform vec3 uAccent;',
+      'uniform vec3 uLineColor;',
+      'uniform vec3 uShadowColor;',
+      'uniform float uLineAlpha;',
+      'uniform float uShadowAmt;',
       'varying vec3 vWorld;',
       'void main() {',
-      '  float gx = abs(fract(vWorld.x * 1.35) - 0.5);',
-      '  float gz = abs(fract(vWorld.z * 1.35) - 0.5);',
-      '  float line = 1.0 - smoothstep(0.0, 0.028, min(gx, gz));',
-      '  float mx = abs(fract(vWorld.x * 0.34) - 0.5);',
-      '  float mz = abs(fract(vWorld.z * 0.34) - 0.5);',
-      '  float major = 1.0 - smoothstep(0.0, 0.02, min(mx, mz));',
-      '  float fade = exp(-abs(vWorld.x) * 0.16) * exp(-max(0.0, -vWorld.z - 0.4) * 0.11);',
-      '  gl_FragColor = vec4(uAccent, (line * 0.28 + major * 0.45) * fade);',
+      '  float gx = abs(fract(vWorld.x * 0.32) - 0.5);',
+      '  float gz = abs(fract(vWorld.z * 0.32) - 0.5);',
+      '  float line = 1.0 - smoothstep(0.0, 0.045, min(gx, gz));',
+      '  float dist = length(vWorld.xz);',
+      '  float fade = exp(-dist * 0.075) * smoothstep(22.0, 0.6, dist);',
+      '  vec2 s = vWorld.xz - vec2(0.0, 0.35);',
+      '  float shadow = exp(-dot(s * vec2(0.16, 0.38), s * vec2(0.16, 0.38)));',
+      '  float lineA = line * fade * uLineAlpha;',
+      '  float shA = shadow * uShadowAmt;',
+      '  float a = lineA + shA * (1.0 - lineA);',
+      '  vec3 rgb = mix(uShadowColor, uLineColor, lineA / max(a, 0.0001));',
+      '  gl_FragColor = vec4(rgb, a);',
       '}'
     ].join('\n')
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 16), floorMat);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(48, 26, 1, 1), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -0.98, -2.2);
+  floor.position.set(0, -CARD_H * 0.62, -2.2);
+  floor.renderOrder = -1;
   scene.add(floor);
 
-  const vert = [
-    'uniform float uTime;',
-    'uniform float uHover;',
-    'uniform vec2 uPointer;',
-    'uniform vec2 uVel;',
-    'uniform float uBend;',
-    'uniform float uWave;',
-    'varying vec2 vUv;',
-    'varying vec3 vNormal;',
-    'void main() {',
-    '  vUv = uv;',
-    '  vec3 p = position;',
-    '  vec2 d = uv - uPointer;',
-    '  float dist = length(d);',
-    '  float gauss = exp(-dot(d, d) * 7.2);',
-    '  float ring = sin(dist * 26.0 - uTime * 2.4) * exp(-dist * 3.6);',
-    '  p.z += (gauss * 0.30 + ring * 0.05) * uHover;',
-    '  p.x += uVel.x * gauss * 0.22;',
-    '  p.y += uVel.y * gauss * 0.22;',
-    '  p.x += uVel.y * (uv.y - 0.5) * gauss * 0.34;',
-    '  p.y += -uVel.x * (uv.x - 0.5) * gauss * 0.28;',
-    '  float ang = p.x * uBend;',
-    '  p.x = sin(ang) / max(uBend, 0.0001);',
-    '  p.z += (1.0 - cos(ang)) / max(uBend, 0.0001) * 0.62;',
-    '  p.z += sin(uv.x * 6.28318 + uTime * 0.65 + uWave) * 0.02;',
-    '  p.y += sin(uv.x * 3.14159 + uTime * 0.4 + uWave) * 0.01;',
-    '  vec2 grad = d * (-14.4) * gauss * 0.36 * uHover;',
-    '  vec3 n = normalize(vec3(-grad.x * 1.7, -grad.y * 1.7, 1.0));',
-    '  vNormal = normalize(mat3(modelViewMatrix) * n);',
-    '  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);',
-    '}'
-  ].join('\n');
-
-  const frag = [
-    'uniform sampler2D uMap;',
-    'uniform sampler2D uOverlay;',
-    'uniform vec3 uAccent;',
-    'uniform float uHover;',
-    'uniform float uFade;',
-    'varying vec2 vUv;',
-    'varying vec3 vNormal;',
-    'void main() {',
-    '  vec2 q = abs(vUv - 0.5) - vec2(0.5 - 0.055);',
-    '  float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.055;',
-    '  if (dist > 0.0) discard;',
-    '  vec3 tex = texture2D(uMap, vUv).rgb;',
-    '  vec4 over = texture2D(uOverlay, vUv);',
-    '  vec3 col = mix(tex, over.rgb, over.a);',
-    '  vec3 light = normalize(vec3(-0.28, 0.42, 0.86));',
-    '  float ndl = clamp(dot(normalize(vNormal), light), 0.0, 1.0);',
-    '  col *= 0.78 + 0.36 * ndl;',
-    '  col += pow(ndl, 10.0) * uHover * 0.18;',
-    '  float vig = smoothstep(0.92, 0.28, length((vUv - 0.5) * vec2(1.15, 1.0)));',
-    '  col *= 0.84 + 0.16 * vig;',
-    '  float edge = 1.0 - smoothstep(0.0, 0.014, abs(dist));',
-    '  col = mix(col, uAccent, edge * 0.75);',
-    '  gl_FragColor = vec4(col, uFade);',
-    '}'
-  ].join('\n');
-
-  const CARD_W = 2.62;
-  const CARD_H = 1.56;
-  const geo = new THREE.PlaneGeometry(CARD_W, CARD_H, 48, 30);
+  const geo = new THREE.PlaneGeometry(1, 1, 64, 24);
   await document.fonts.ready.catch(function () {});
 
   const cards = [];
@@ -241,26 +382,34 @@ async function startGL(root) {
     poster.minFilter = THREE.LinearFilter;
     poster.magFilter = THREE.LinearFilter;
     poster.generateMipmaps = false;
-
     const overlay = makeOverlay(THREE, project.title, accent);
     const uniforms = {
-      uTime: { value: 0 },
       uHover: { value: 0 },
-      uPointer: { value: new THREE.Vector2(0.5, 0.5) },
-      uVel: { value: new THREE.Vector2() },
-      uBend: { value: 0.26 },
-      uWave: { value: i * 1.3 },
+      uDent: { value: 0.18 },
+      uResY: { value: CARD_H },
+      uRes: { value: new THREE.Vector2(CARD_W, CARD_H) },
+      uSheetW: sheet.W,
+      uSheetD: sheet.D,
+      uSheetT: sheet.T,
+      uSheetC: sheet.C,
+      uSheetP: sheet.P,
+      uSheetV: sheet.V,
       uMap: { value: poster },
       uOverlay: { value: overlay.texture },
       uAccent: { value: accent },
+      uSpec: lighting.spec,
+      uLight: lighting.light,
       uFade: { value: 1 }
     };
     const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
       uniforms: uniforms,
-      vertexShader: vert,
-      fragmentShader: frag,
-      transparent: true
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false
     }));
+    mesh.scale.set(CARD_W, CARD_H, 1);
     mesh.userData.index = i;
     scene.add(mesh);
 
@@ -296,20 +445,7 @@ async function startGL(root) {
     hit.setAttribute('aria-label', project.title);
     hits.appendChild(hit);
 
-    cards.push({
-      mesh: mesh,
-      uniforms: uniforms,
-      overlay: overlay,
-      video: video,
-      hit: hit,
-      hover: 0,
-      hoverVel: 0,
-      pointer: new THREE.Vector2(0.5, 0.5),
-      vel: new THREE.Vector2(),
-      velTarget: new THREE.Vector2(),
-      hovering: false,
-      front: 1
-    });
+    cards.push({ mesh: mesh, uniforms: uniforms, overlay: overlay, hit: hit, hover: 0, hoverVel: 0, x: 0 });
     videos.push(video);
   }
 
@@ -319,21 +455,23 @@ async function startGL(root) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let pointerInside = false;
-  let pointerNdcX = 0;
-  let baseScroll = 0.2;
-  let scrollVel = 0;
+  let scroll = 0.2;
+  let velocity = 0.045;
+  const DRIFT = 0.04;
+  const FRICTION = 1.35;
   let dragging = false;
   let dragMoved = 0;
   let lastX = 0;
+  let lastMove = performance.now();
   let visible = false;
   let running = false;
   const clock = new THREE.Clock();
   const tmp = new THREE.Vector3();
-  const localCorners = [
-    new THREE.Vector3(-CARD_W / 2, -CARD_H / 2, 0),
-    new THREE.Vector3(CARD_W / 2, -CARD_H / 2, 0),
-    new THREE.Vector3(CARD_W / 2, CARD_H / 2, 0),
-    new THREE.Vector3(-CARD_W / 2, CARD_H / 2, 0)
+  const corners = [
+    new THREE.Vector3(-0.5, -0.5, 0),
+    new THREE.Vector3(0.5, -0.5, 0),
+    new THREE.Vector3(0.5, 0.5, 0),
+    new THREE.Vector3(-0.5, 0.5, 0)
   ];
 
   function resize() {
@@ -341,15 +479,44 @@ async function startGL(root) {
     const h = stage.clientHeight || 1;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const halfH = Math.tan(THREE.MathUtils.degToRad(FOV) / 2) * CAM_Z;
+    sheet.W.value = halfH * camera.aspect;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(w, h, false);
   }
   resize();
   new ResizeObserver(resize).observe(stage);
 
+  function applyTheme(k) {
+    accent.lerp(target.accent, k);
+    ink.lerp(target.ink, k);
+    paper.lerp(target.paper, k);
+    themeLight += (target.light - themeLight) * k;
+    const gold = themeLight > 0.5 ? 0.8 : 0.86;
+    line.copy(ink).lerp(accent, gold);
+    const lift = themeLight > 0.5 ? 0.4 : 0.2;
+    label.set(
+      accent.x + (1 - accent.x) * lift,
+      accent.y + (1 - accent.y) * lift,
+      accent.z + (1 - accent.z) * lift
+    );
+    shadow.copy(paper).multiplyScalar(themeLight > 0.5 ? 0.26 : 0.5);
+    floorMat.uniforms.uLineAlpha.value = THREE.MathUtils.lerp(0.62, 0.4, themeLight);
+    floorMat.uniforms.uShadowAmt.value = THREE.MathUtils.lerp(0.55, 0.4, themeLight);
+    lighting.spec.value = THREE.MathUtils.lerp(0.24, 0.1, themeLight);
+    lighting.light.value = themeLight;
+  }
+
+  sampleTheme();
+  applyTheme(1);
+  paintLabels();
+
   new MutationObserver(function () {
-    readAccent(accent);
-    for (let i = 0; i < cards.length; i++) paintOverlay(cards[i].overlay, PROJECTS[i].title, accent);
+    sampleTheme();
+    if (!running) {
+      applyTheme(1);
+      paintLabels();
+    }
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette'] });
 
   function place(card, index, shown) {
@@ -357,22 +524,20 @@ async function startGL(root) {
     let rel = index - shown;
     rel = ((rel % n) + n) % n;
     if (rel > n / 2) rel -= n;
-    const ang = rel * 0.56;
-    card.mesh.position.set(Math.sin(ang) * 2.55, 0, -Math.cos(ang) * 1.15 - 1.35);
-    card.mesh.rotation.y = ang * 0.48;
-    const front = Math.cos(ang);
-    card.front = front;
-    card.mesh.renderOrder = Math.round(front * 10);
-    card.uniforms.uFade.value = THREE.MathUtils.smoothstep(front, 0.05, 0.42);
+    const x = rel * PITCH;
+    card.mesh.position.set(x, 0, 0);
+    card.x = x;
+    const span = sheet.W.value || 6;
+    card.uniforms.uFade.value = 1 - THREE.MathUtils.smoothstep(Math.abs(x), span * 0.9, span * 1.35);
+    card.mesh.renderOrder = 10 + Math.round(1000 - Math.abs(x));
   }
 
   function projectHit(card) {
     const rect = stage.getBoundingClientRect();
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, behind = false;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     card.mesh.updateMatrixWorld();
-    for (let i = 0; i < localCorners.length; i++) {
-      tmp.copy(localCorners[i]).applyMatrix4(card.mesh.matrixWorld).project(camera);
-      if (tmp.z > 1) behind = true;
+    for (let i = 0; i < corners.length; i++) {
+      tmp.copy(corners[i]).applyMatrix4(card.mesh.matrixWorld).project(camera);
       const x = (tmp.x * 0.5 + 0.5) * rect.width;
       const y = (-tmp.y * 0.5 + 0.5) * rect.height;
       if (x < minX) minX = x;
@@ -380,14 +545,14 @@ async function startGL(root) {
       if (x > maxX) maxX = x;
       if (y > maxY) maxY = y;
     }
-    const show = !behind && card.uniforms.uFade.value > 0.35;
+    const show = card.uniforms.uFade.value > 0.2;
     card.hit.style.display = show ? 'block' : 'none';
     if (!show) return;
     card.hit.style.left = minX + 'px';
     card.hit.style.top = minY + 'px';
     card.hit.style.width = Math.max(0, maxX - minX) + 'px';
     card.hit.style.height = Math.max(0, maxY - minY) + 'px';
-    card.hit.style.zIndex = String(10 + Math.round(card.front * 10));
+    card.hit.style.zIndex = String(card.mesh.renderOrder);
   }
 
   function setVideos(play) {
@@ -396,9 +561,7 @@ async function startGL(root) {
         videos[i].preload = 'auto';
         const pending = videos[i].play();
         if (pending && pending.catch) pending.catch(function () {});
-      } else {
-        videos[i].pause();
-      }
+      } else videos[i].pause();
     }
   }
 
@@ -408,19 +571,24 @@ async function startGL(root) {
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1
     );
-    pointerNdcX = pointer.x;
     pointerInside = true;
     if (!dragging) return;
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - lastMove) / 1000);
     const dx = e.clientX - lastX;
+    const delta = -dx / rect.width * (sheet.W.value * 2 / PITCH) * 0.92;
+    scroll += delta;
+    velocity = delta / dt;
     dragMoved += Math.abs(dx);
-    baseScroll -= dx / rect.width * 1.55;
     lastX = e.clientX;
+    lastMove = now;
   });
   stage.addEventListener('pointerleave', function () { pointerInside = false; });
   stage.addEventListener('pointerdown', function (e) {
     dragging = true;
     dragMoved = 0;
     lastX = e.clientX;
+    lastMove = performance.now();
     stage.classList.add('is-drag');
     if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
   });
@@ -437,7 +605,7 @@ async function startGL(root) {
   }, true);
   stage.addEventListener('wheel', function (e) {
     if (!pointerInside) return;
-    scrollVel += Math.max(-0.9, Math.min(0.9, e.deltaY * 0.0014));
+    velocity += Math.max(-1.8, Math.min(1.8, e.deltaY * 0.004));
   }, { passive: true });
 
   narrowQuery.addEventListener('change', function (event) {
@@ -462,53 +630,30 @@ async function startGL(root) {
     if (!visible) { running = false; return; }
     requestAnimationFrame(frame);
     const dt = Math.min(0.033, clock.getDelta() || 0.016);
-    const t = clock.elapsedTime;
-    if (!dragging) baseScroll += 0.055 * dt;
-    baseScroll += scrollVel * dt;
-    scrollVel *= Math.exp(-2.4 * dt);
-    const shown = baseScroll + (pointerInside && !dragging ? pointerNdcX * 0.22 : 0);
+    const themeGap = accent.distanceTo(target.accent) + Math.abs(themeLight - target.light);
+    applyTheme(1 - Math.exp(-6.5 * dt));
+    if (themeGap > 0.004) paintLabels();
+    if (!dragging) {
+      velocity = DRIFT + (velocity - DRIFT) * Math.exp(-FRICTION * dt);
+      scroll += velocity * dt;
+    }
+    sheet.V.value = THREE.MathUtils.clamp(Math.abs(velocity) / 1.4, 0, 1);
 
-    for (let i = 0; i < cards.length; i++) place(cards[i], i, shown);
+    for (let i = 0; i < cards.length; i++) place(cards[i], i, scroll);
     scene.updateMatrixWorld(true);
 
     raycaster.setFromCamera(pointer, camera);
     const hits3 = pointerInside ? raycaster.intersectObjects(cards.map(function (c) { return c.mesh; }), false) : [];
     let hovered = -1;
-    let hitUv = null;
-    if (hits3.length && cards[hits3[0].object.userData.index].uniforms.uFade.value > 0.45) {
-      hovered = hits3[0].object.userData.index;
-      hitUv = hits3[0].uv;
-    }
+    if (hits3.length) hovered = hits3[0].object.userData.index;
 
     for (let i = 0; i < cards.length; i++) {
       const card = cards[i];
-      card.uniforms.uTime.value = t;
-      const on = hovered === i && hitUv;
-      if (on) {
-        if (!card.hovering) {
-          card.pointer.set(hitUv.x, hitUv.y);
-          card.velTarget.set(0, 0);
-          card.hovering = true;
-        } else {
-          card.velTarget.set(
-            Math.max(-2.4, Math.min(2.4, (hitUv.x - card.pointer.x) / dt)),
-            Math.max(-2.4, Math.min(2.4, (hitUv.y - card.pointer.y) / dt))
-          );
-          card.pointer.set(hitUv.x, hitUv.y);
-        }
-      } else if (card.hovering) {
-        card.hovering = false;
-      }
-      card.vel.lerp(card.velTarget, 1 - Math.exp(-12 * dt));
-      card.velTarget.multiplyScalar(Math.exp((card.hovering ? -2.2 : -7.5) * dt));
-      const target = on ? 1 : 0;
-      card.hoverVel += ((target - card.hover) * 170 - card.hoverVel * 14) * dt;
+      const target = hovered === i ? 1 : 0;
+      card.hoverVel += ((target - card.hover) * 26 - card.hoverVel * 9) * dt;
       card.hover += card.hoverVel * dt;
-      if (card.hover < 0) card.hover = 0;
-      if (card.hover > 1.35) card.hover = 1.35;
+      card.hover = THREE.MathUtils.clamp(card.hover, 0, 1.05);
       card.uniforms.uHover.value = card.hover;
-      card.uniforms.uPointer.value.copy(card.pointer);
-      card.uniforms.uVel.value.copy(card.vel);
       projectHit(card);
     }
     renderer.render(scene, camera);
